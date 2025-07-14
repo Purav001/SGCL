@@ -71,17 +71,27 @@ def eval_model(embs, model, df, batched, args, device):
         y_true = df['label'].values
     return y_true, y_pre
     
-def eval_metric(embs, model, df, args, device, threshold=0.05):
-	# change threshold according to different datasets
-	# 0.05 for Alpha, 0.1 for OTC
-    y_true, y_pre = eval_model(embs, model, df, args.eval_batched, args, device)
-    y = (y_pre > threshold)
-    auc = metrics.roc_auc_score(y_true, y_pre)
-    prec = metrics.precision_score(y_true, y)
-    recl = metrics.recall_score(y_true, y)
-    binary_f1 = metrics.f1_score(y_true, y, average='binary')
-    micro_f1 = metrics.f1_score(y_true, y, average='micro')
-    macro_f1 = metrics.f1_score(y_true, y, average='macro')
-    
-    
-    return auc, prec, recl, micro_f1, binary_f1, macro_f1
+from sklearn import metrics
+
+def eval_metric(embs, model, label_data, args, device):
+    # Unpack embeddings from (embs, attn_weights) tuple if needed
+    if isinstance(embs, tuple):
+        embs = embs[0]
+
+    u_feat = embs[label_data.src.values]
+    v_feat = embs[label_data.dst.values]
+
+    # Get prediction scores
+    y_score = model.predict_combine((u_feat, v_feat, u_feat, v_feat), label_data.src.values, label_data.dst.values, device)
+    y_pred = (y_score > 0.5).long().cpu().numpy()
+    y_true = label_data['label'].values  # FIXED
+
+    auc = metrics.roc_auc_score(y_true, y_score.cpu().numpy())
+    prec = metrics.precision_score(y_true, y_pred)
+    recl = metrics.recall_score(y_true, y_pred)
+    micro_f1 = metrics.f1_score(y_true, y_pred, average='micro')
+    binary_f1 = metrics.f1_score(y_true, y_pred, average='binary')
+    macro_f1 = metrics.f1_score(y_true, y_pred, average='macro')
+    acc = metrics.accuracy_score(y_true, y_pred)
+
+    return auc, prec, recl, micro_f1, binary_f1, macro_f1, acc

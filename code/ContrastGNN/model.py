@@ -95,7 +95,7 @@ class HetAttn(nn.Module):
         
 
     def forward(self, g, x, nids, device):
-        dataloader = dgl.dataloading.NodeDataLoader(g, nids,
+        dataloader = dgl.dataloading.DataLoader(g, nids,
                                                     dgl.dataloading.MultiLayerNeighborSampler(self.sampler_nodes),
                                                     batch_size=self.args.sampling_batch_size,
                                                     num_workers=self.args.num_workers,
@@ -112,7 +112,7 @@ class HetAttn(nn.Module):
 #                                                     num_workers=self.args.num_workers,
 #                                                     shuffle=True,
 #                                                     drop_last=False)
-        dataloader = dgl.dataloading.NodeDataLoader(g, nids,
+        dataloader = dgl.dataloading.DataLoader(g, nids,
                                                     dgl.dataloading.MultiLayerNeighborSampler(self.sampler_inference),
                                                     batch_size=self.args.sampling_batch_size,
                                                     num_workers=self.args.num_workers,
